@@ -42,12 +42,11 @@ connectors:
       agent uses it to email the restaurant, route their reply
       back to your original thread, and on confirmation attach
       a calendar invite.
-    slots:
-      AGENTMAIL_API_KEY:
-        description: >-
-          Sign up at agentmail.to and copy the API key from
-          the dashboard. The agent creates its own dedicated
-          inbox the first time the webhook fires.
+    slot_descriptions:
+      AGENTMAIL_API_KEY: >-
+        Sign up at agentmail.to and copy the API key from
+        the dashboard. The agent creates its own dedicated
+        inbox the first time the webhook fires.
     ui:
       headline: "Connect AgentMail with an API key."
       blurb: >-
