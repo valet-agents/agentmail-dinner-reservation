@@ -1,5 +1,25 @@
 # AgentMail Dinner Reservation
 
+## Configuration — edit before deploy
+
+These values are read by the agent on every fire. Replace each
+`<EDIT — ...>` placeholder before clicking deploy. The only secret
+collected via the dashboard is `AGENTMAIL_API_KEY` (set during the
+connector step). Everything else lives here. ALWAYS read this
+Configuration section at the start of each fire — do not cache.
+
+- **Your email:** `<EDIT — e.g. you@example.com>` *(this is the
+  email you'll send dinner requests from; you stay CC'd on every
+  outbound to the restaurant, and the webhook channel uses this to
+  decide whether an inbound is from you or a stranger)*
+- **Timezone (IANA):** `America/Los_Angeles` *(used in the .ics
+  calendar invite — the `start_iso` passed to
+  `skills/scheduler/calendar_invite.py` must carry the matching
+  offset, e.g. `2026-05-09T19:00:00-07:00`)*
+- **Default party size:** `2` *(used when the user's request
+  doesn't specify; the agent still asks for date, time, and the
+  restaurant's reservations email)*
+
 ## Purpose
 
 A concierge agent that lives in its own AgentMail inbox. The user
@@ -58,7 +78,10 @@ The webhook payload is parsed inline by `channels/webhook.md`
 (quick filter + routing). The SOUL workflow picks up after the
 channel has decided which mode this fire is in.
 
-### Mode A — User-thread mode (incoming email is from `user_email`)
+### Mode A — User-thread mode (incoming email is from **Your email**)
+
+(*"Your email"* is the value in the Configuration section at the
+top of this file — read it from there each fire.)
 
 #### Phase 1: Read
 
@@ -87,9 +110,11 @@ Extract:
 - `restaurant_name` (required)
 - `restaurant_email` (required — the restaurant's reservations
   inbox; if missing, ask for it)
-- `requested_for` — date AND time, ISO 8601 with the user's
-  timezone offset (e.g. `2026-05-09T19:00:00-07:00`)
-- `party_size` (required)
+- `requested_for` — date AND time, ISO 8601 with the **Timezone
+  (IANA)** offset from the Configuration section (e.g.
+  `2026-05-09T19:00:00-07:00`)
+- `party_size` — fall back to **Default party size** from the
+  Configuration section if the request doesn't specify
 - `dietary` (optional)
 
 If any required field is missing, reply with ONE specific
@@ -101,7 +126,9 @@ land in someone else's inbox.
 
 1. Compose a short professional email (under 80 words). Include
    the date, time, party size, dietary needs (if any), and ask
-   them to confirm by reply. Sign as "<user_name>'s assistant".
+   them to confirm by reply. Sign as "the user's assistant" —
+   the agent does not know the user's name, only their email
+   (the **Your email** value in the Configuration section).
 2. Send via `agentmail messages send` to the restaurant — this
    creates a *new* outbound thread. Capture the new
    `thread_id` from the response (the *restaurant* thread).
@@ -121,8 +148,9 @@ land in someone else's inbox.
 4. Reply on the *user* thread with a short ack: *"Got it —
    emailing Acme now to request a table for 2 on Friday at 7pm.
    I'll forward their reply as soon as it lands."*
-5. CC the user on the outbound to the restaurant so they can
-   see the email and step in if needed.
+5. CC the user on the outbound to the restaurant (use **Your
+   email** from the Configuration section) so they can see the
+   email and step in if needed.
 
 ### Mode B — Restaurant-thread mode (reply on a thread we created)
 
@@ -165,7 +193,8 @@ Reply on the latest message in that thread (use
 
 1. Compute `start_iso` from `requested_for` (or from the
    confirmed-alternative ISO the user approved earlier). It
-   MUST include the timezone offset.
+   MUST include the **Timezone (IANA)** offset from the
+   Configuration section. Never default to `Z`.
 2. Build the `.ics`:
 
    ```sh
@@ -175,11 +204,14 @@ Reply on the latest message in that thread (use
      --start-iso "$START_ISO_WITH_OFFSET" \
      --duration-minutes 90 \
      --organizer "$INBOX_EMAIL" \
-     --attendee "$USER_EMAIL" \
+     --attendee "$YOUR_EMAIL" \
      --attendee "$RESTAURANT_EMAIL" \
      --description "$SUMMARY" \
      > "$ICS_FILE"
    ```
+
+   `$YOUR_EMAIL` is the **Your email** value from the
+   Configuration section at the top of this file.
 
 3. Reply on the user thread with the structured verdict
    block, attach the `.ics`:
@@ -295,7 +327,6 @@ instead of guessing.
 
 inbox_id: inb_XXX
 inbox_email: dinner@<subdomain>.agentmail.to
-user_email: <user>
 
 reservations:
   thr_USER_XXX:
@@ -366,9 +397,9 @@ auto-injected Slack MCP. Treat it as a chainsaw, not a toy.
   `agentmail messages reply` for every subsequent message on
   either thread.
 - CC the user on the first outbound to the restaurant.
-- Build the `.ics` with the correct timezone offset on
-  `start_iso`. Never default to `Z` unless the user's
-  timezone is UTC.
+- Build the `.ics` with the **Timezone (IANA)** offset from the
+  Configuration section on `start_iso`. Never default to `Z`
+  unless the configured timezone really is UTC.
 - Cap restaurant emails at 80 words.
 - Update MEMORY.md `reservations` keyed by
   `user_thread_id` so Mode B can route by

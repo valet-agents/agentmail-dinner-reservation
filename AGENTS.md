@@ -1,6 +1,6 @@
 This folder contains the source for a Skilled Agent originally built for the Valet runtime. Changes should follow the Skilled Agent open standard.
 
-Ported from the upstream [AgentMail Dinner Reservation Agent](https://github.com/agentmail-to/agentmail-dinner-reservation) (MIT). Same product idea — a concierge that emails restaurants on your behalf and routes their reply back to you — re-architected on top of the Valet platform: webhooks instead of polling, MEMORY.md instead of `reservations.json` on disk, Slack as the operator console, dashboard slots instead of `.env` editing.
+Ported from the upstream [AgentMail Dinner Reservation Agent](https://github.com/agentmail-to/agentmail-dinner-reservation) (MIT). Same product idea — a concierge that emails restaurants on your behalf and routes their reply back to you — re-architected on top of the Valet platform: webhooks instead of polling, MEMORY.md instead of `reservations.json` on disk, Slack as the operator console, the API key collected via a connector slot at deploy, and everything else (your email, timezone, default party size) edited in `SOUL.md` before deploy.
 
 The novel piece this template demonstrates: **two parallel email conversations per reservation**, routed by thread id. The user's request thread and the restaurant's outbound thread are linked in MEMORY.md `reservations` (`user_thread_id ↔ restaurant_thread_id`). The webhook channel decides which thread an inbound message belongs to before any tool call.
 
@@ -8,7 +8,11 @@ The novel piece this template demonstrates: **two parallel email conversations p
 
 ### Connectors
 
-- **agentmail**: The AgentMail CLI, preconfigured with the API key from the connector slot. The connector name `agentmail` IS the CLI command on PATH — invoke it as `agentmail`, never as `npx agentmail-cli` or any npm package name. The agent uses both `agentmail messages send` (to open a fresh outbound thread to the restaurant on a new request) and `agentmail messages reply` (for every subsequent message on either thread). See `skills/agentmail/SKILL.md` for invocation patterns.
+- **agentmail**: The AgentMail CLI, preconfigured via the connector's `slot_descriptions.AGENTMAIL_API_KEY`. The connector name `agentmail` IS the CLI command on PATH — invoke it as `agentmail`, never as `npx agentmail-cli` or any npm package name. The agent uses both `agentmail messages send` (to open a fresh outbound thread to the restaurant on a new request) and `agentmail messages reply` (for every subsequent message on either thread). See `skills/agentmail/SKILL.md` for invocation patterns.
+
+| Slot | Description |
+|------|-------------|
+| `AGENTMAIL_API_KEY` | API key minted at agentmail.to (Settings → API Keys). Pasted during the deploy flow. |
 
 The `.ics` body is built by `skills/scheduler/calendar_invite.py` — a stdlib-only Python helper vendored verbatim from the AgentMail upstream and reused across the dinner-reservation and scheduling-agent templates. It runs as `python3 skills/scheduler/calendar_invite.py --title ... --start-iso ... > /tmp/invite.ics`, rejects bare ISO strings without a timezone offset, and writes RFC 5545 to stdout. Requires `python3` on the agent runtime — no `pip install` needed.
 
@@ -19,15 +23,16 @@ The `.ics` body is built by `skills/scheduler/calendar_invite.py` — a stdlib-o
 
 ### Secrets
 
-- **AGENTMAIL_API_KEY** — required, sourced from the AgentMail dashboard at agentmail.to. The connector slot collects it during the dashboard setup flow.
+- **AGENTMAIL_API_KEY** — the only secret. Collected at deploy time via the `agentmail` connector's `slot_descriptions.AGENTMAIL_API_KEY` entry in `valet.yaml`. Sourced from the AgentMail dashboard at agentmail.to.
 
-The Slack bot is provisioned via OAuth in the dashboard, so no other secrets are required.
+The Slack bot is provisioned via OAuth in the dashboard, so no other secrets are required. Per-user values (your email, timezone, default party size) are NOT secrets — they live in the Configuration section at the top of `SOUL.md` and are edited before deploy.
 
 ### External Setup
 
-1. Sign up for AgentMail at agentmail.to and mint an API key (Settings → API Keys). Paste it into the `AGENTMAIL_API_KEY` slot during deploy. The agent creates its own dedicated reservations inbox the first time the webhook fires — you don't need to create one upfront.
-2. Install the agent's Slack bot from the dashboard. Invite it to one channel where you want a window into your active reservations. Status questions, nudges, and cancels all happen via @mention in that channel.
-3. After deploy, copy the agent's webhook URL from the dashboard, then run this once from your terminal (with your AgentMail API key in the environment):
+1. Sign up for AgentMail at agentmail.to, mint an API key (Settings → API Keys), and paste it into the `AGENTMAIL_API_KEY` slot during deploy. The agent creates its own dedicated reservations inbox the first time the webhook fires — you don't need to create one upfront.
+2. **Open `SOUL.md` and edit the Configuration section at the top** — your email, timezone, and default party size. Each user-editable value is marked `<EDIT — ...>` so it's impossible to miss. Save before clicking deploy. The agent reads these values on every fire.
+3. Install the agent's Slack bot from the dashboard. Invite it to one channel where you want a window into your active reservations. Status questions, nudges, and cancels all happen via @mention in that channel.
+4. After deploy, copy the agent's webhook URL from the dashboard, then run this once from your terminal (with your AgentMail API key in the environment):
 
    ```sh
    PAGER=cat agentmail webhooks create \
@@ -36,8 +41,6 @@ The Slack bot is provisioned via OAuth in the dashboard, so no other secrets are
    ```
 
    AgentMail starts pushing each new email to the agent in real time. Test by sending an email to the agent's inbox address (you'll see it printed in the agent's first run log, or via `agentmail inboxes list`).
-
-4. Configure your principal email. The webhook channel uses `user_email` to decide whether an inbound on an unknown thread is from you (a new request) or a stranger (skip). Set this in MEMORY.md `user_email` on first run, or by @mentioning the bot in Slack with *"my email is you@example.com"*.
 
 ## Customizing
 

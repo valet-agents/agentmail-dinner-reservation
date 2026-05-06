@@ -41,17 +41,19 @@ connectors:
       The AgentMail CLI, preconfigured with your API key. The
       agent uses it to email the restaurant, route their reply
       back to your original thread, and on confirmation attach
-      a calendar invite.
+      a calendar invite. Set your email and timezone in the
+      Configuration section at the top of SOUL.md before deploy.
     slot_descriptions:
       AGENTMAIL_API_KEY: >-
-        Sign up at agentmail.to and copy the API key from
-        the dashboard. The agent creates its own dedicated
-        inbox the first time the webhook fires.
+        Sign up at agentmail.to and copy the API key from the
+        dashboard. The agent creates its dedicated reservations
+        inbox on first run.
     ui:
       headline: "Connect AgentMail with an API key."
       blurb: >-
-        Mint an API key at agentmail.to and paste it. The agent
-        creates its dedicated reservations inbox on first run.
+        Mint an API key at agentmail.to and paste it. Then edit
+        the Configuration section at the top of SOUL.md to set
+        your email and timezone before clicking deploy.
       done_note: "AgentMail connected"
 
 channels:

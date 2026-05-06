@@ -48,11 +48,12 @@ checking the thread id and sender:
    `reservations[*].restaurant_thread_id`. If a record matches,
    this is a reply from the restaurant on a thread the agent
    created. Route to **SOUL Mode B** (Restaurant-thread mode).
-2. **User-thread mode.** Otherwise, check
-   `message.from` against the configured `user_email`. If it
-   matches, this is the user (a new request, an answer to a
-   clarifying question, or a yes/no on an offered alternative).
-   Route to **SOUL Mode A** (User-thread mode).
+2. **User-thread mode.** Otherwise, check `message.from` against
+   the **Your email** value in the Configuration section at the
+   top of `SOUL.md`. If it matches, this is the user (a new
+   request, an answer to a clarifying question, or a yes/no on an
+   offered alternative). Route to **SOUL Mode A** (User-thread
+   mode).
 3. **Unknown sender.** If neither check matches — for example,
    a stranger emailed the inbox out of the blue — stop. Mark
    the message read with an `unknown_sender` label so it

@@ -105,9 +105,13 @@ offset, party size), send the outbound:
   PAGER=cat agentmail --format json messages send \
     --inbox $INBOX_ID \
     --to "$RESTAURANT_EMAIL" \
-    --cc "$USER_EMAIL" \
+    --cc "$YOUR_EMAIL" \
     --subject "$SUBJECT" \
     --text "$EMAIL_BODY"
+
+`$YOUR_EMAIL` is the **Your email** value from the Configuration
+section at the top of `SOUL.md` — read it from there each fire,
+do not cache.
 
 Capture the response's `thread_id` — this is the
 *restaurant_thread_id*. Persist it to MEMORY.md
@@ -115,7 +119,7 @@ Capture the response's `thread_id` — this is the
 restaurant's reply (a future webhook fire on this same
 `thread_id`) routes back to the user's original thread.
 
-The CC on `$USER_EMAIL` keeps the user in the loop on the
+The CC on `$YOUR_EMAIL` keeps the user in the loop on the
 outbound. Skip CC only if the requester *is* the user already
 on this thread (which they always are in this template — the
 user IS the requester — so CC every time).
@@ -142,10 +146,11 @@ When the restaurant confirms a slot:
 
 1. Build the .ics. The `start_iso` you collected from the
    user's original request (or the alternative they accepted)
-   must include the user's timezone offset (e.g.
-   `2026-05-09T19:00:00-07:00`). The script rejects bare ISO
-   strings without an offset — that's intentional, never
-   default to UTC unless the user's timezone is UTC.
+   must include the **Timezone (IANA)** offset from the SOUL.md
+   Configuration section (e.g. `2026-05-09T19:00:00-07:00`). The
+   script rejects bare ISO strings without an offset — that's
+   intentional, never default to UTC unless the configured
+   timezone is UTC.
 
      ICS_FILE=$(mktemp -t invite.XXXXXX).ics
      python3 skills/scheduler/calendar_invite.py \
@@ -153,10 +158,13 @@ When the restaurant confirms a slot:
        --start-iso "$START_ISO_WITH_OFFSET" \
        --duration-minutes 90 \
        --organizer "$INBOX_EMAIL" \
-       --attendee "$USER_EMAIL" \
+       --attendee "$YOUR_EMAIL" \
        --attendee "$RESTAURANT_EMAIL" \
        --description "Booked by the AgentMail dinner reservation agent." \
        > "$ICS_FILE"
+
+   `$YOUR_EMAIL` is the **Your email** value from the SOUL.md
+   Configuration section.
 
    Pass `--attendee` once per attendee. Both diners (the user
    and the restaurant) are listed so the invite shows up in
