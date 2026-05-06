@@ -1,0 +1,75 @@
+name: agentmail-dinner-reservation
+display_name: AgentMail Dinner Reservation
+description: >-
+  Email the agent your dinner request. It emails the restaurant
+  on your behalf, handles the back-and-forth, and confirms with
+  a calendar invite. You stay CC'd. No calendar OAuth, no apps.
+category: personal
+
+example:
+  prompt: "What's pending? Anything booked for tonight?"
+
+story:
+  hero: "Tell it where to eat. It calls the restaurant for you."
+  subheadline: >-
+    Email the agent your dinner request. It emails the
+    restaurant, handles confirm/alternative/decline, and on
+    confirm attaches an .ics calendar invite for one-click add.
+  steps:
+    - role: trigger
+      title: "Email the agent your request."
+      body: >-
+        "Book me dinner at Acme on Friday at 7." The agent finds
+        the restaurant's email and reaches out.
+      catalog: webhook
+    - role: action
+      title: "It handles the restaurant's reply."
+      body: >-
+        Confirm: invite attached. Alternative: forwarded to you.
+        Decline: a one-line heads up.
+      catalog: agentmail
+    - role: outcome
+      title: "A calendar invite, attached."
+      body: >-
+        Gmail, Outlook, and Apple Mail auto-detect the .ics and
+        offer one-click "Add to calendar" for both diners.
+      catalog: agentmail
+
+connectors:
+  - catalog: agentmail
+    description: >-
+      The AgentMail CLI, preconfigured with your API key. The
+      agent uses it to email the restaurant, route their reply
+      back to your original thread, and on confirmation attach
+      a calendar invite.
+    slots:
+      AGENTMAIL_API_KEY:
+        description: >-
+          Sign up at agentmail.to and copy the API key from
+          the dashboard. The agent creates its own dedicated
+          inbox the first time the webhook fires.
+    ui:
+      headline: "Connect AgentMail with an API key."
+      blurb: >-
+        Mint an API key at agentmail.to and paste it. The agent
+        creates its dedicated reservations inbox on first run.
+      done_note: "AgentMail connected"
+
+channels:
+  - catalog: slack
+    description: >-
+      The agent gets its own Slack bot. @mention to ask what's
+      pending, what's confirmed, or to nudge a slow restaurant.
+    ui:
+      headline: "Give the Reservation Agent a Slack bot."
+      blurb: >-
+        Invite the bot to one channel for visibility into your
+        pending and confirmed reservations.
+      done_note: "Bot ready — invite it to a channel"
+
+  - catalog: webhook
+    description: >-
+      Generic webhook channel that fires the agent on every
+      AgentMail message.received event. After deploy, run
+      `agentmail webhooks create --url <agent-webhook-url> --event message.received`
+      from your terminal.
